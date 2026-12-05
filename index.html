@@ -46,7 +46,7 @@ header{padding:calc(14px + env(safe-area-inset-top)) 18px 8px;display:flex;align
 header h1{font:700 22px/1.1 var(--display);letter-spacing:-.01em;margin:0}
 header .sub{font:500 13px var(--body);color:var(--muted);margin-top:2px}
 .pill{font:700 13px var(--body);padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);white-space:nowrap;font-variant-numeric:tabular-nums}
-.pill.g{background:var(--sky);border-color:var(--sky);color:var(--sky-ink)}
+.pill.g{background:var(--sky);border-color:var(--line);color:var(--sky-ink)}
 .pill.y{background:var(--zone-y);border-color:var(--flag-y);color:var(--ink)}
 .pill.r{background:var(--zone-r);border-color:var(--flag-r);color:var(--ink)}
 #hud{margin:4px 14px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:var(--hud);border-radius:24px;padding:10px}
@@ -54,7 +54,7 @@ header .sub{font:500 13px var(--body);color:var(--muted);margin-top:2px}
 #hud a{display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:64px;padding:8px 10px;border-radius:16px;text-decoration:none;color:var(--hud-ink)}
 #hud a:active{background:rgba(255,255,255,.1)}
 #hud b{font:700 26px/1 var(--display);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-#hud b.over{color:#f8d568}
+#hud b.over{color:inherit;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px}
 #hud span{font:500 12px/1.2 var(--body);color:var(--hud-muted)}
 main{flex:1;overflow-y:auto;padding:14px 14px 20px;display:flex;flex-direction:column;gap:12px}
 nav{border:1px solid var(--line);margin:0 14px calc(10px + env(safe-area-inset-bottom));padding:6px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;background:var(--card);border-radius:28px;box-shadow:0 6px 24px rgba(0,0,0,.14)}
@@ -86,7 +86,9 @@ button.sm{min-height:40px;padding:8px 14px;font-size:14px}
 button:disabled{opacity:.5}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
 .chip{min-height:40px;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:var(--field);font:500 14px var(--body);color:var(--ink);display:inline-flex;align-items:center}
-.chip.on{background:var(--hot);border-color:var(--hot);color:var(--hot-ink)}
+.chip.on{background:var(--sel,var(--hot));border-color:var(--sel,var(--hot));color:var(--sel-ink,var(--hot-ink))}
+.sw{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;border:2px solid var(--line)}
+.sw.on{outline:3px solid var(--ink);outline-offset:2px}
 .bar{height:12px;background:var(--line);border-radius:999px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--hot);border-radius:999px}
 .bar i.over{background:var(--flag-r)}
@@ -159,7 +161,7 @@ const hm=s=>{const a=String(s||'0:0').split(':').map(Number);return a[0]*60+(a[1
 const toHM=m=>{m=((m%1440)+1440)%1440;return pad(Math.floor(m/60))+':'+pad(Math.round(m%60))};
 
 /* ---------- storage ---------- */
-const CORE0={profile:{sex:'',age:'',h:'',w:'',rate:0.5,act:1.55,maxHr:'',mins:45,start:'06:30',finish:'16:30',wake:'',commute:28,inc:2.5,kadj:0,wk:150,theme:'light'},
+const CORE0={profile:{sex:'',age:'',h:'',w:'',rate:0.5,act:1.55,maxHr:'',mins:45,start:'06:30',finish:'16:30',wake:'',commute:28,inc:2.5,kadj:0,wk:150,theme:'light',cols:{}},
   plan:{mon:{ride:1},tue:{ride:1,gym:1},wed:{ride:1,hard:1},thu:{ride:1,gym:1},fri:{ride:1},sat:{gym:1},sun:{}},
   favs:[],rot:0,active:null};
 let docs={core:clone(CORE0)};
@@ -337,7 +339,29 @@ function head(){
   $('#sub').textContent=nice(today());
   applyTheme();const hu=$('#hud');if(hu)hu.innerHTML=hudHtml();
 }
-function applyTheme(){const t=P().theme||'light',r=document.documentElement;if(t==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',t);const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',getComputedStyle(r).getPropertyValue('--paper').trim()||'#fff8dc')}
+function applyTheme(){const t=P().theme||'light',r=document.documentElement;if(t==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',t);const m=document.querySelector('meta[name=theme-color]');applyColours();if(m)m.setAttribute('content',getComputedStyle(r).getPropertyValue('--paper').trim()||'#fff8dc')}
+const PAL={teal:['Teal','#2f6770'],cream:['Cream','#fff8dc'],yellow:['Yellow','#f8d568'],ochre:['Ochre','#d3a04d'],terra:['Terracotta','#b3513b']};
+const ROLES=[['hud','Glance panel',['teal','terra','ochre','yellow']],['accent','Buttons and active tab',['teal','terra','ochre','yellow']],['hot','Bars and charts',['ochre','teal','terra','yellow']],['sel','Selected chips',['ochre','yellow','teal','terra']],['sky','Badges',['yellow','ochre','teal','terra','cream']],['flag','Warnings',['terra','ochre','teal']]];
+function inkFor(hex){const c=[1,3,5].map(i=>parseInt(hex.substr(i,2),16)/255).map(v=>v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4));return .2126*c[0]+.7152*c[1]+.0722*c[2]>.3?'#1d3940':'#ffffff'}
+function applyColours(){
+  const c=P().cols||{},st=document.documentElement.style,set=(k,v)=>{if(v)st.setProperty(k,v);else st.removeProperty(k)};
+  const hex=k=>c[k]&&PAL[c[k]]?PAL[c[k]][1]:'',ink=k=>hex(k)?inkFor(hex(k)):'';
+  set('--hud',hex('hud'));set('--hud-ink',ink('hud'));set('--hud-muted',hex('hud')?(ink('hud')==='#ffffff'?'#e3ecec':'#33494f'):'');
+  set('--accent',hex('accent'));set('--accent-ink',ink('accent'));
+  set('--hot',hex('hot'));set('--hot-ink',ink('hot'));
+  set('--sel',hex('sel'));set('--sel-ink',ink('sel'));
+  set('--sky',hex('sky'));set('--sky-ink',ink('sky'));
+  set('--flag-r',hex('flag'));
+}
+function coloursCard(){
+  const c=P().cols||{};
+  let h='<div class="card"><h2>Colours</h2><p class="muted small">Choose which colour each part of the app uses. Text on top switches between dark and white so it stays readable.</p>';
+  ROLES.forEach(r=>{
+    h+='<div><label>'+r[1]+'</label><div class="chips" style="align-items:center;margin-top:6px"><button class="chip'+(c[r[0]]?'':' on')+'" data-act="col" data-k="'+r[0]+'" data-v="">Default</button>'+r[2].map(k=>'<button class="sw'+(c[r[0]]===k?' on':'')+'" style="background:'+PAL[k][1]+'" data-act="col" data-k="'+r[0]+'" data-v="'+k+'" aria-label="'+r[1]+': '+PAL[k][0]+'" aria-pressed="'+(c[r[0]]===k)+'" title="'+PAL[k][0]+'"></button>').join('')+'</div></div>';
+  });
+  if(c.hot&&c.flag&&c.hot===c.flag)h+='<div class="warn">Bars and warnings are the same colour, so going over a target will not stand out. Pick different ones.</div>';
+  return h+'<button class="sm ghost" data-act="colreset" style="align-self:flex-start">Reset all to default</button></div>';
+}
 function hudHtml(){
   const t=dayTargets(today());if(!t)return '';
   const f=foodTotals(today()),w=weekFuel(),kl=Math.round(t.kcal-f.kcal),pl=Math.round(t.pro-f.p);
@@ -542,6 +566,7 @@ function vSetup(){
    '<label>Activity<select id="pf-act" data-chg="prof" data-k="act">'+[[1.4,'Light'],[1.55,'Moderate'],[1.7,'High']].map(o=>'<option value="'+o[0]+'"'+(+p.act===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></label>'+
    '<label>Weekday saving kcal<input id="pf-wk" inputmode="numeric" data-chg="prof" data-k="wk" placeholder="0" value="'+esc(p.wk||'')+'"></label><label>Appearance<select id="pf-theme" data-chg="prof" data-k="theme">'+[['light','Light'],['dark','Dark'],['auto','Match phone']].map(o=>'<option value="'+o[0]+'"'+((p.theme||'light')===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></label><label>Max HR (if measured)<input id="pf-max" inputmode="numeric" data-chg="prof" data-k="maxHr" value="'+esc(p.maxHr)+'"></label><label>Smallest plate jump kg<input id="pf-inc" inputmode="decimal" data-chg="prof" data-k="inc" value="'+esc(p.inc)+'"></label></div>'+
    (num(p.kadj)?'<p class="small mono">Manual adjustment: '+(p.kadj>0?'+':'')+p.kadj+' kcal <button class="sm ghost" data-act="kreset">Reset</button></p>':'')+'</div>';
+  h+=coloursCard();
   h+='<div class="card"><h2>Work and sleep</h2><div class="grid2"><label>Alarm<input id="wk-wake" type="time" data-chg="prof" data-k="wake" value="'+esc(p.wake||toHM(hm(p.start)-(num(p.commute)||28)-45))+'"></label><label>Start<input id="wk-start" type="time" data-chg="prof" data-k="start" value="'+esc(p.start)+'"></label><label>Usual finish<input id="wk-fin" type="time" data-chg="prof" data-k="finish" value="'+esc(p.finish)+'"></label><label>Ride min<input id="wk-com" inputmode="numeric" data-chg="prof" data-k="commute" value="'+esc(p.commute)+'"></label></div>'+
    '<p class="small muted">Overtime moves around, so the default week puts only two gym sessions after work and the third on Saturday, and any session can shrink to 25 minutes when you finish late.</p></div>';
   h+='<div class="card"><h2>Weekly pattern</h2><div class="list">'+['mon','tue','wed','thu','fri','sat','sun'].map(d=>{const pl=core().plan[d]||{};return '<div class="item"><b class="mono" style="text-transform:uppercase;width:36px">'+d+'</b><div class="chips">'+[['ride','Ride'],['gym','Gym'],['hard','4×4']].map(o=>'<button class="chip'+(pl[o[0]]?' on':'')+'" data-act="plan" data-d="'+d+'" data-k="'+o[0]+'">'+o[1]+'</button>').join('')+'</div></div>'}).join('')+'</div><p class="muted small">Keep a day between gym sessions. One 4 × 4 ride a week is plenty on top of easy commutes.</p></div>';
@@ -592,6 +617,7 @@ function askErr(e){
   if(e&&e.status===404)return 'Model not found. Check the model name in Setup.';
   if(e&&e.status)return 'Claude said: '+String(e.message).slice(0,90);
   if(e&&e.message==='image')return 'Could not read that photo.';
+  if(e&&e.reply&&e.message)return 'No numbers came back. Claude said: '+e.message;
   if(e instanceof TypeError)return 'No connection. Try again when online.';
   return 'Could not estimate that. Add it by numbers instead.';
 }
@@ -600,10 +626,10 @@ async function estimate(text,file){
   try{
     const t=dayTargets(foodDate),f=foodTotals(foodDate);
     const ctx=t?'For context, their daily targets are '+Math.round(t.kcal)+' kcal and '+Math.round(t.pro)+' g protein, and they have logged '+Math.round(f.kcal)+' kcal and '+Math.round(f.p)+' g protein so far today. ':'';
-    const prompt='You estimate nutrition for a personal food diary in Australia. '+(file?'Estimate the food in the attached photo. If it is a nutrition label, use the label figures for the serve shown. If it is a menu, estimate the item named in the text, or the best fit for the targets if none is named. ':'')+(text?'What they wrote: +text+. ':'')+'Use typical Australian portions when none is given. One item per distinct food or drink. '+ctx+'Reply with JSON only, no other text: {"items":[{"name":"short name with portion","kcal":number,"p":grams protein,"c":grams carbohydrate,"f":grams fat}],"note":"one plain sentence of at most 25 words, e.g. how it fits the rest of the day or the main uncertainty"}';
+    const prompt='You estimate nutrition for a personal food diary in Australia. '+(file?'Estimate the food in the attached photo. If it is a nutrition label, use the label figures for the serve shown. If it is a menu, estimate the item named in the text, or the best fit for the targets if none is named. ':'')+(text?'What they wrote: '+JSON.stringify(text)+'. If it is phrased as a question about a food, estimate that food. ':'')+'Use typical Australian portions when none is given. One item per distinct food or drink. '+ctx+'Reply with JSON only, no other text: {"items":[{"name":"short name with portion","kcal":number,"p":grams protein,"c":grams carbohydrate,"f":grams fat}],"note":"one plain sentence of at most 25 words, e.g. how it fits the rest of the day or the main uncertainty"}';
     const txt=await askClaude(prompt,file);
     const m=String(txt||'').match(/\{[\s\S]*\}/);const j=m?JSON.parse(m[0]):null;
-    if(!j||!Array.isArray(j.items)||!j.items.length)throw new Error('none');
+    if(!j||!Array.isArray(j.items)||!j.items.length){const e2=new Error(String((j&&j.note)||txt||'').replace(/\s+/g,' ').trim().slice(0,120));e2.reply=1;throw e2}
     est={items:j.items.slice(0,12).map(it=>({name:String(it.name||'Food').slice(0,80),kcal:+it.kcal||0,p:+it.p||0,c:+it.c||0,f:+it.f||0})),note:String(j.note||'').slice(0,220)};
   }catch(e){toast(askErr(e))}
   busy=false;rr();
@@ -618,6 +644,8 @@ const acts={
   editcardio(el){editCardio=+el.dataset.i;rr()},
   savecardio(el){const c=(day(cDate())||{}).cardio[+el.dataset.i],m=num($('#ec-min').value);if(!m||m<=0){toast('Enter the minutes');return}c.type=$('#ec-type').value;c.min=m;const hr=num($('#ec-hr').value);if(hr)c.hr=hr;else delete c.hr;saveDay(cDate());editCardio=-1;rr();toast('Cardio updated')},
   delcardio(el){const d=day(cDate());if(!d||!d.cardio)return;d.cardio.splice(+el.dataset.i,1);saveDay(cDate());editCardio=-1;rr();toast('Cardio entry deleted')},
+  col(el){const p=P();p.cols=p.cols||{};if(el.dataset.v)p.cols[el.dataset.k]=el.dataset.v;else delete p.cols[el.dataset.k];saveCore();applyTheme();rr()},
+  colreset(){P().cols={};saveCore();applyTheme();rr();toast('Colours reset')},
   editfood(el){editFood=+el.dataset.i;rr()},
   canceledit(){editFood=-1;editCardio=-1;rr()},
   savefood(el){const f=day(foodDate).food[+el.dataset.i],n=$('#ef-name').value.trim(),k=num($('#ef-kcal').value);if(!n||k==null||k<0){toast('Enter a name and kcal');return}f.name=n;f.kcal=k;f.p=num($('#ef-p').value)||0;f.c=num($('#ef-c').value)||0;f.f=num($('#ef-f').value)||0;saveDay(foodDate);editFood=-1;rr();toast('Meal updated')},
